@@ -15,16 +15,24 @@
   if (/[?&]touch=1/.test(q)) on = true; else if (/[?&]touch=0/.test(q)) on = false;
   window.__touchMode = on;
   if (on) document.documentElement.classList.add('is-touch');
+  // Docão Shooter 2.0: interface nova (logo, UI kit, HUD). Mesma chave das skins 2.0: ?v2=0 ou localStorage docao.v2 = '0' volta para a antiga.
+  var u2 = true;
+  try { var v = new URLSearchParams(q).get('v2'); if (v === '0' || v === 'off') u2 = false; else if (v !== '1' && localStorage.getItem('docao.v2') === '0') u2 = false; } catch (e) {}
+  window.__ui2 = u2;
+  if (u2) document.documentElement.classList.add('ui2'); else document.title = 'Docão Shooter';
 })();
 </script>
-<title>Docão Shooter</title>
+<title>Docão Shooter 2.0</title>
+<link rel="icon" type="image/svg+xml" href="/assets/ui2/favicon.svg">
 <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preload" href="assets/fonts/Fredoka.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="assets/audio/reverencia.mp3?v=faca-porcelana" as="audio">
-<link rel="stylesheet" href="style.css?v=quadro-cenario">
+<link rel="preload" href="assets/fonts/AlfaSlabOne-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/Rye-Regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/audio/reverencia.mp3?v=gongo-cc0" as="audio">
+<link rel="stylesheet" href="style.css?v=sons-visual">
 <link rel="stylesheet" href="hud-death.css">
 <link rel="stylesheet" href="gunfight-hud.css">
 <link rel="stylesheet" href="acessorios.css">
@@ -32,11 +40,14 @@
 <link rel="stylesheet" href="uno.css">
 <link rel="stylesheet" href="arsenal.css?v=faca-porcelana">
 <link rel="stylesheet" href="battlepass.css?v=passe-armas-nitidas2">
-<link rel="stylesheet" href="crate-catalog.css?v=caixote-roleta">
+<link rel="stylesheet" href="crate-catalog.css?v=skins-3d">
 <link rel="stylesheet" href="mobile.css?v=quadro-caixote">
+<link rel="stylesheet" href="ui2.css?v=fix1">
+<link rel="stylesheet" href="recap.css?v=1">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
 </head>
 <body>
+<div id="u2Boot" aria-hidden="true"><div class="u2-boot-sign"><img src="./assets/ui2/logo.svg" alt="" width="400" height="304" fetchpriority="high"></div><div class="u2-boot-bar"><i></i></div><p>Carregando a fazendinha…</p></div>
 <canvas id="game"></canvas>
 
 <div id="hud" class="hidden">
@@ -210,6 +221,7 @@
     <header class="menu-header">
       <div class="menu-logo"><h1><img src="./assets/menu/logo-madeira-cartoon.webp" alt="Docão Shooter — Tiroteio na Fazendinha Cheers" width="760" height="380" fetchpriority="high" decoding="async"></h1></div>
       <a class="hub-link" href="./hub.html">Ver outros jogos</a>
+      <button type="button" id="recapBtn" class="recap-btn" hidden aria-label="Abrir o recap do Docão Shooter"><span class="recap-ico" aria-hidden="true">📸</span> Recap</button>
     </header>
     <div class="ticket-board">
     <button type="button" id="menuBack" class="ticket-back" hidden>← VOLTAR À PARTIDA</button>
@@ -240,9 +252,12 @@
       <button id="mapBtn" class="mapcard current" title="Escolher mapa"><span class="thumb"></span><span class="mtxt"><b id="mapName">Arena da Fazendinha</b><small id="mapDesc"></small></span><span class="mchange">↻ TROCAR</span></button>
     </div>
     <div class="row match-options">
-      <label><span class="field-caption">Modo de jogo</span><select id="modeSel"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="explore">Exploração</option><option value="treino">Treino · Estande do Docão</option><option value="pocilga">Pistoleiro</option><option value="inv">Invasão 🎃 (co-op zumbi)</option><option value="historia">Modo história · HOTMILK</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp" hidden>Competitivo</option><option value="hide">Docão Escondido · estilo Prop Hunt (protótipo, offline)</option></select>      </label>
+      <label><span class="field-caption">Modo de jogo</span><select id="modeSel"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="explore">Exploração</option><option value="treino">Treino · Estande do Docão</option><option value="pocilga">Pistoleiro</option><option value="inv">Invasão 🎃 (co-op zumbi)</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp" hidden>Competitivo</option><option value="hide">Docão Escondido · estilo Prop Hunt (protótipo, offline)</option></select>      </label>
       <label id="gfSideLabel" class="hidden"><span class="field-caption">Formato</span>
         <select aria-label="Formato do Gunfight" id="gfSide"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select>
+      </label>
+      <label id="brSquadLabel" class="hidden"><span class="field-caption">Equipe</span>
+        <select aria-label="Solo ou Duo no Battle Royale" id="brSquadSel"><option value="1" selected>Solo</option><option value="2">Duo · em dupla</option></select>
       </label>
       <label id="survLabel" class="hidden"><span class="field-caption">Variante</span>
         <select aria-label="Variante da Invasão" id="survSel">
@@ -349,6 +364,20 @@
       </label>
       <label for="sensAds" class="range-ticket"><span class="field-caption">Mirando <output for="sensAds" id="sensAdsValue">1</output></span>
         <input id="sensAds" aria-label="Sensibilidade mirando" type="range" min="0.2" max="2" step="0.05" value="1">
+      </label>
+        </div>
+        <div class="row vol-row" aria-label="Volume">
+      <label class="range-ticket vol-ticket"><span class="field-caption">Geral <output data-vol-out="geral">100%</output></span>
+        <input data-vol="geral" aria-label="Volume geral" type="range" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label class="range-ticket vol-ticket"><span class="field-caption">Efeitos <output data-vol-out="efeitos">100%</output></span>
+        <input data-vol="efeitos" aria-label="Volume efeitos" type="range" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label class="range-ticket vol-ticket"><span class="field-caption">Música <output data-vol-out="musica">100%</output></span>
+        <input data-vol="musica" aria-label="Volume música" type="range" min="0" max="1" step="0.05" value="1">
+      </label>
+      <label class="range-ticket vol-ticket"><span class="field-caption">Vozes <output data-vol-out="vozes">100%</output></span>
+        <input data-vol="vozes" aria-label="Volume vozes" type="range" min="0" max="1" step="0.05" value="1">
       </label>
         </div>
         <label class="range-ticket gfx-ticket" for="gfxQuality"><span class="field-caption">Qualidade gráfica</span>
@@ -472,11 +501,12 @@
     <div class="otabs"><button id="tabCreate" class="otab active">Criar sala</button><button id="tabJoin" class="otab">Entrar na sala</button></div>
     <div id="paneCreate">
       <label>Mapa<select id="roomMap"></select></label>
-      <label>Modo<select id="roomMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="treino">Treino · Estande do Docão</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp">Competitivo · plantar o botijão</option></select></label>
+      <label>Modo<select id="roomMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação (times)</option><option value="treino">Treino · Estande do Docão</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale · Ilha Pururuca</option><option value="bomb">Bomba · Planta o Botijão (protótipo)</option><option value="comp">Competitivo · plantar o botijão</option></select></label>
       <label id="roomEloLabel" class="room-elo hidden"><input type="checkbox" id="roomElo"> Esta partida vale Elo<small>Sem bots, sem killstreak e sem código do chat.</small></label>
       <p id="roomEloNote" class="elo-lock hidden">Competitivo: o Elo sempre conta. Sem bots, sem killstreak e sem código do chat.</p>
       <label id="roomSideLabel" class="hidden">Por time<select id="roomSide" aria-label="Jogadores por time na sala"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></label>
       <label id="roomGfLabel" class="hidden">Formato<select id="roomGf" aria-label="Formato do Gunfight na sala"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
+      <label id="roomSquadLabel" class="hidden">Equipe<select id="roomSquad" aria-label="Solo ou Duo no Battle Royale"><option value="1" selected>Solo</option><option value="2">Duo · em dupla</option></select></label>
       <label id="roomSurvLabel" class="hidden">Variante<select id="roomSurv" aria-label="Variante da Invasão"><option value="padrao" selected>Clássica</option><option value="survival">Survival</option></select></label>
       <label id="roomInvDiffLabel" class="hidden" title="Normal: quem fica sem vidas vira uma cruz e um aliado revive segurando E por 5 s. Hardcore: sem cruz e sem Ressurreição.">Dificuldade<select id="roomInvDiff" aria-label="Dificuldade da Invasão"><option value="normal" selected>Normal</option><option value="hard">Hardcore</option></select></label>
       <div class="row">
@@ -621,6 +651,7 @@
           <div class="crate-layout">
             <section class="crate-shelf" aria-labelledby="crateShelfTitle">
               <div class="crate-balance"><img class="crate-icon" src="assets/menu/icon-caixote.svg" alt="" width="44" height="44"><strong id="crateBalance" aria-live="polite">0 caixotes</strong></div>
+              <button type="button" id="closetBuyBox" class="ticket-btn crate-buy hidden"></button>
               <h4 id="crateShelfTitle">Coleções disponíveis</h4>
               <div id="crateCollections" class="crate-collections"></div>
               <details id="crateDev" class="hidden">
@@ -631,7 +662,6 @@
               <details id="crateOnlineExtras" class="crate-extras hidden">
                 <summary>Mais caixotes</summary>
                 <p class="closet-note">1 grátis ao entrar, +1 por desafio e 1 compra diária por <span id="cratePrice"></span> Docoins. O dia vira à meia-noite de Brasília.</p>
-                <button type="button" id="closetBuyBox" class="ticket-btn alt"></button>
               </details>
             </section>
             <section id="crateDetails" class="crate-details" aria-labelledby="crateTitle">
@@ -676,6 +706,16 @@
     </div>
     <button type="button" id="closetClose" class="ticket-btn ghost">VOLTAR</button>
   </div>
+  <dialog id="cratePreview" class="crate-preview" aria-labelledby="cratePreviewTitle" aria-describedby="cratePreviewHint">
+    <header>
+      <div><p id="cratePreviewRarity"></p><h3 id="cratePreviewTitle"></h3></div>
+      <form method="dialog"><button type="submit" aria-label="Fechar prévia" autofocus>×</button></form>
+    </header>
+    <div id="cratePreviewStage" class="crate-preview-stage">
+      <img id="cratePreviewImage" alt="" hidden>
+    </div>
+    <p id="cratePreviewHint"></p>
+  </dialog>
   <div id="closetReveal" class="closet-ask hidden" role="dialog" aria-modal="true" aria-labelledby="closetLootKicker" tabindex="-1">
     <div class="loot-show" id="closetLootShow">
       <div class="loot-fx" aria-hidden="true"><div class="loot-rays"></div></div>
@@ -788,9 +828,10 @@
         <label>Máx.<select id="lobbyMax"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option><option>12</option><option>13</option><option>14</option><option>15</option><option>16</option><option>17</option><option>18</option><option>19</option><option>20</option><option>21</option><option>22</option><option>23</option><option>24</option><option>25</option><option>26</option><option>27</option><option>28</option><option>29</option><option>30</option></select></label>
         <label>Bots<select id="lobbyBots"><option value="1">Sim</option><option value="0">Não</option></select></label>
         <label>Dificuldade<select id="lobbyDiff" aria-label="Dificuldade dos bots da sala"><option value="leitao">Leitão · fácil</option><option value="ceva">Ceva · normal</option><option value="javali">Javali · difícil</option><option value="cachaco">Cachaço · pesadelo</option></select></label>
-        <label>Modo<select id="lobbyMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação</option><option value="treino">Treino (Estande)</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="bomb">Bomba (protótipo)</option><option value="comp">Competitivo</option></select></label>
+        <label>Modo<select id="lobbyMode"><option value="arms">Corrida Armada (times)</option><option value="dm" selected>Mata-mata</option><option value="x1">X1 · duelo</option><option value="gf">Gunfight · rounds</option><option value="dom">Dominação</option><option value="treino">Treino (Estande)</option><option value="inv">Invasão 🎃</option><option value="historia">Modo história · HOTMILK</option><option value="br">Battle Royale</option><option value="bomb">Bomba (protótipo)</option><option value="comp">Competitivo</option></select></label>
         <label id="lobbySideLabel" class="hidden">Por time<select id="lobbySide" aria-label="Jogadores por time"><option value="3">3</option><option value="4">4</option><option value="5" selected>5</option></select></label>
         <label id="lobbyGfLabel" class="hidden">Formato<select id="lobbyGf" aria-label="Formato do Gunfight"><option value="1">1v1</option><option value="2" selected>2v2</option><option value="3">3v3</option><option value="4">4v4</option></select></label>
+        <label id="lobbySquadLabel" class="hidden">Equipe<select id="lobbySquad" aria-label="Solo ou Duo no Battle Royale na sala"><option value="1">Solo</option><option value="2">Duo · em dupla</option></select></label>
         <label id="lobbySurvLabel" class="hidden">Variante<select id="lobbySurv" aria-label="Variante da Invasão na sala"><option value="padrao">Clássica</option><option value="survival">Survival</option></select></label>
         <label id="lobbyInvDiffLabel" class="hidden" title="Normal: quem fica sem vidas vira uma cruz e um aliado revive segurando E por 5 s. Hardcore: sem cruz e sem Ressurreição.">Dificuldade<select id="lobbyInvDiff" aria-label="Dificuldade da Invasão na sala"><option value="normal">Normal</option><option value="hard">Hardcore</option></select></label>
         <label>Tempo<select id="lobbyTime"><option value="0">Padrão</option><option value="3">3 min</option><option value="5">5 min</option><option value="7">7 min</option><option value="10">10 min</option><option value="15">15 min</option><option value="20">20 min</option></select></label>
@@ -828,6 +869,13 @@
     </aside>
     <section class="pause-options" id="pauseOptions" aria-label="Opções">
       <h3>Opções da chapa</h3>
+      <div class="pause-vol" aria-label="Volume">
+        <label>Geral <input data-vol="geral" aria-label="Volume geral" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="geral">100%</output></label>
+        <label>Efeitos <input data-vol="efeitos" aria-label="Volume efeitos" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="efeitos">100%</output></label>
+        <label>Música <input data-vol="musica" aria-label="Volume música" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="musica">100%</output></label>
+        <label>Vozes <input data-vol="vozes" aria-label="Volume vozes" type="range" min="0" max="1" step="0.05" value="1"> <output data-vol-out="vozes">100%</output></label>
+        <label class="checkline"><input type="checkbox" data-vol-mute> Sem som</label>
+      </div>
       <label class="checkline nade-voice-hl" id="pauseNadeVoice"><input type="checkbox" data-nade-voice checked> <span>🔊 Vozes da granada <small>(&quot;granada!&quot; e &quot;banana!&quot;) · tecla H</small></span></label>
       <label class="checkline"><input type="checkbox" data-reduced-anim> Animações reduzidas</label>
       <label class="checkline"><input type="checkbox" data-chat-toggle checked> Mostrar chat</label>
@@ -1009,8 +1057,10 @@
     </div>
   </div>
 </div>
-<script type="module" src="main.js?v=passe-armas-nitidas2"></script>
+<script type="module" src="main.js?v=sons-armas"></script>
 <script type="module" src="mobile.js"></script>
+<script type="module" src="ui2.js?v=fix1"></script>
+<script type="module" src="recap.js?v=1"></script>
 <script type="module" src="truco.js"></script>
 <script type="module" src="uno.js"></script>
 </body>
